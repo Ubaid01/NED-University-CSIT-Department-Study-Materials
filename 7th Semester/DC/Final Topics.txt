@@ -1,0 +1,25 @@
+* Difference between gRPC, RPC, and REST API.
+(Definitions and comparison.)
+
+* APIs most focused: REST API and gRPC.
+
+* 6 questions- 2 parts (5-marks per part)
+
+    (Each question: 10 marks.)
+
+* *Theory:* 2 to 3 scenarios.
+(Determine the concept.)
+
+* Definitions and comparisons.
+
+* Numericals: Quiz, midterm, and all numericals.
+
+* Student presentation topics: Skip.
+( Except Blockchain topic )
+
+* After-mid important topics.
+(Except MPI, Synchronous and Asynchronous - intro 1st slide can skip but can read briefly)
+
+* Hadoop: Most important.
+
+* MPI: You can skip.

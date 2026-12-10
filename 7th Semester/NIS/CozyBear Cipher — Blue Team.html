@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cozy Bear cipher - Blue Team</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/karla@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/karla@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/600.css">
+<style>
+:root{
+  --bg:#0f1522; --panel:#161f30; --panel2:#1d2840; --text:#e8edf8; --muted:#8d9bb8;
+  --ice:#7fb8d4; --honey:#f0b05a; --fur:#b07a52; --good:#6fcf97; --bad:#f07b72; --border:#2a3758;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;
+  --sans:"Karla","Segoe UI",Verdana,sans-serif;
+  --mono:"IBM Plex Mono","Courier New",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--sans)}
+.wrap{max-width:940px;margin:0 auto;padding:0 20px 60px}
+header{display:flex;gap:16px;align-items:center;padding:34px 0 8px}
+header svg{flex:none}
+header h1{margin:0;font:600 2rem/1.1 var(--serif);letter-spacing:-.01em}
+header p{margin:4px 0 0;color:var(--muted)}
+h2{font:600 1.3rem/1.2 var(--serif);margin:0 0 6px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-top:20px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:160px}
+.field label{font-size:.85rem;color:var(--muted)}
+input[type=text]{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 13px;font:500 .95rem var(--mono);width:100%}
+input[type=text]:focus{outline:2px solid var(--ice);outline-offset:1px;border-color:var(--ice)}
+.toggle{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.toggle button{padding:8px 20px;background:var(--panel2);color:var(--muted);border:none;font:inherit;cursor:pointer}
+.toggle button.active{background:var(--ice);color:#0f1522;font-weight:700}
+.run{background:var(--honey);color:#1c1303;border:none;border-radius:10px;padding:10px 20px;font:700 .95rem var(--sans);cursor:pointer;white-space:nowrap}
+.run:hover{background:#f5bf78}
+.mini{background:transparent;color:var(--ice);border:1px solid var(--border);border-radius:8px;padding:5px 12px;font:inherit;font-size:.85rem;cursor:pointer;margin-left:8px}
+.mini:hover{border-color:var(--ice)}
+.err{color:var(--bad);font-size:.9rem;margin-top:8px;min-height:1.2em}
+
+/* steps: flat sections on a rail, not boxed cards */
+#steps{margin-top:26px}
+.step{border-top:1px solid var(--border);padding:16px 0 18px}
+.step summary{display:flex;gap:16px;align-items:baseline;cursor:pointer;list-style:none}
+.step summary::-webkit-details-marker{display:none}
+.step summary::after{content:"\2212";margin-left:auto;color:var(--muted)}
+.step:not([open]) summary::after{content:"+"}
+.step h3{margin:0;font:600 1.15rem var(--serif)}
+.badge{font:600 1.7rem/1 var(--serif);color:var(--honey);width:30px;flex:none}
+.step .body{padding-left:46px}
+.step p.desc{color:var(--muted);margin:6px 0 12px;font-size:.93rem}
+.mono{font-family:var(--mono);letter-spacing:.03em;word-break:break-all}
+.bigout{font:600 1.15rem var(--mono);color:var(--honey);padding:6px 12px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;display:inline-block;margin-top:8px;word-break:break-all}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:.88rem}
+th,td{border:1px solid var(--border);padding:6px 9px;text-align:center}
+th{background:var(--panel2);color:var(--muted);font-weight:700}
+tr[data-in]:hover td{background:var(--panel2)}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:270px;margin:10px 0}
+.grid5 div{background:var(--panel2);border:1px solid var(--border);border-radius:7px;text-align:center;padding:8px 0;font:600 1rem var(--mono);transition:background .12s,color .12s}
+.grid5 div.hlin{background:var(--honey);color:#1c1303;border-color:var(--honey)}
+.grid5 div.hlout{background:var(--ice);color:#0f1522;border-color:var(--ice)}
+.hint{color:var(--muted);font-size:.82rem;margin:0}
+.tag{font-size:.8rem;color:var(--ice)}
+.note{background:var(--panel2);border-left:3px solid var(--fur);padding:10px 14px;border-radius:0 8px 8px 0;font-size:.9rem;color:#c3cde2;margin-top:12px}
+table td.pass{color:var(--good);font-weight:700}
+table td.fail{color:var(--bad);font-weight:700}
+footer{color:var(--muted);font-size:.82rem;padding:34px 0 0;border-top:1px solid var(--border);margin-top:34px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" fill="#b07a52"/><circle cx="35" cy="11" r="7" fill="#b07a52"/>
+    <circle cx="11" cy="11" r="3.2" fill="#e0b48a"/><circle cx="35" cy="11" r="3.2" fill="#e0b48a"/>
+    <circle cx="23" cy="25" r="17" fill="#b07a52"/>
+    <ellipse cx="23" cy="31" rx="8.5" ry="6.5" fill="#e0b48a"/>
+    <circle cx="16" cy="22" r="2" fill="#0f1522"/><circle cx="30" cy="22" r="2" fill="#0f1522"/>
+    <ellipse cx="23" cy="28.5" rx="3" ry="2.2" fill="#0f1522"/>
+  </svg>
+  <div>
+    <h1>Cozy Bear cipher</h1>
+    <p>Playfair, then Vigenère, then our quadratic feedback shift. Blue Team walkthrough.</p>
+  </div>
+</header>
+
+  <div class="panel">
+    <div class="toggle" id="modeToggle">
+      <button class="active" data-mode="enc">Encrypt</button>
+      <button data-mode="dec">Decrypt</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div class="field" style="flex:2">
+        <label id="wordLabel">Plaintext word (A-Z only)</label>
+        <input type="text" id="wordInput" value="DATABASE" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label>Playfair key (shared with Red Team)</label>
+        <input type="text" id="pfKey" value="MONARCHY" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label>Second key (hidden)</label>
+        <input type="text" id="secKey" value="WIZARDSPIDER" autocomplete="off" spellcheck="false">
+      </div>
+      <button class="run" id="runBtn">Run</button>
+    </div>
+    <div class="err" id="errMsg"></div>
+  </div>
+
+  <div id="steps"></div>
+
+  <div class="panel">
+    <h2>Self-test: all 10 project words</h2>
+    <p style="color:var(--muted);margin:0 0 12px">Re-encrypts every word live and compares with the ciphertexts we submitted.</p>
+    <button class="run" id="verifyBtn">Run self-test</button>
+    <table id="verifyTable" style="display:none;margin-top:14px">
+      <thead><tr><th>#</th><th>Plaintext</th><th>Our ciphertext</th><th>Live recompute</th><th>Result</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Red Team's model vs ours</h2>
+    <p style="color:var(--muted);margin:0 0 12px">Red Team's reconstruction (a 12-letter key table plus shift = 19·(S+m)² mod 26, with m = 2^block + 1) is correct for every word up to 4 blocks, so it is a real crack and covers all 10 original words. If the model is extended the usual way, with the key repeating every 12 letters like a normal Vigenère key (Red Team has not claimed this themselves), it breaks at block 5. In our tests 0 of 60 random 5-block words matched. The words below show it; the differing part is in red. Add your own word to try it.</p>
+    <table id="holdoutTable"><thead><tr><th>Word</th><th>Blocks</th><th>Our real ciphertext</th><th>Red Team's model (key cycled)</th><th>Result</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:14px">
+      <div class="field"><label>Try another word</label><input type="text" id="hoWord" placeholder="e.g. CRYPTANALYSIS" autocomplete="off" spellcheck="false"></div>
+      <button class="run" id="hoBtn">Add to table</button>
+    </div>
+    <div class="err" id="hoErr"></div>
+    <div class="note">Correction: an earlier version of this section said FIREWALL and PASSWORD failed Red Team's formula. That was our mistake (we cycled a 9-letter key instead of their 12-letter table). Fixed and re-checked: both match, like every other word of 4 blocks or fewer.</div>
+  </div>
+
+  <footer>CT-23025 · CT-23029 · CT-23037 · CT-23044 · CT-23049 | NIS Classical Cipher Challenge, Blue Team</footer>
+</div>
+
+<script>
+const ALPHA25="ABCDEFGHIKLMNOPQRSTUVWXYZ";
+function buildSquare(key){
+  const combined=key.toUpperCase().replace(/J/g,"I")+ALPHA25;
+  const seen=new Set(),letters=[];
+  for(const ch of combined){ if(/[A-Z]/.test(ch)&&!seen.has(ch)){seen.add(ch);letters.push(ch);} }
+  const sq=[]; for(let r=0;r<5;r++) sq.push(letters.slice(r*5,r*5+5));
+  return sq;
+}
+function pfPos(sq,ch){ for(let r=0;r<5;r++){const c=sq[r].indexOf(ch); if(c!==-1) return [r,c];} }
+function pfPrepare(text){
+  text=text.toUpperCase().replace(/J/g,"I");
+  const out=[]; let i=0;
+  while(i<text.length){
+    const a=text[i], b=i+1<text.length?text[i+1]:"X";
+    if(a===b){out.push(a+"X"); i+=1;} else {out.push(a+b); i+=2;}
+  }
+  if(out.length && out[out.length-1].length===1) out[out.length-1]+="X";
+  return out;
+}
+function playfairEncrypt(text,key){
+  const sq=buildSquare(key), digs=pfPrepare(text);
+  let result="", trace=[];
+  for(const dg of digs){
+    const [a,b]=dg, [ra,ca]=pfPos(sq,a), [rb,cb]=pfPos(sq,b);
+    let oa,ob,rule;
+    if(ra===rb){oa=sq[ra][(ca+1)%5]; ob=sq[rb][(cb+1)%5]; rule="row";}
+    else if(ca===cb){oa=sq[(ra+1)%5][ca]; ob=sq[(rb+1)%5][cb]; rule="col";}
+    else {oa=sq[ra][cb]; ob=sq[rb][ca]; rule="rect";}
+    result+=oa+ob; trace.push({in:dg,out:oa+ob,rule});
+  }
+  return {result,trace,sq};
+}
+function playfairDecrypt(text,key){
+  text=text.toUpperCase().replace(/J/g,"I");
+  if(text.length%2) text+="X";
+  const sq=buildSquare(key);
+  let result="", trace=[];
+  for(let i=0;i<text.length;i+=2){
+    const a=text[i], b=text[i+1], [ra,ca]=pfPos(sq,a), [rb,cb]=pfPos(sq,b);
+    let oa,ob,rule;
+    if(ra===rb){oa=sq[ra][((ca-1)+5)%5]; ob=sq[rb][((cb-1)+5)%5]; rule="row";}
+    else if(ca===cb){oa=sq[((ra-1)+5)%5][ca]; ob=sq[((rb-1)+5)%5][cb]; rule="col";}
+    else {oa=sq[ra][cb]; ob=sq[rb][ca]; rule="rect";}
+    result+=oa+ob; trace.push({in:a+b,out:oa+ob,rule});
+  }
+  return {result,trace,sq};
+}
+function vigenere(text,key,sign){
+  let out="";
+  for(let i=0;i<text.length;i++){
+    const c=text.charCodeAt(i)-65, k=key.charCodeAt(i%key.length)-65;
+    out+=String.fromCharCode((((c+sign*k)%26)+26)%26+65);
+  }
+  return out;
+}
+function t1ABC(keyword){
+  const vals=[...keyword].map(c=>c.charCodeAt(0)-65), s=vals.reduce((p,c)=>p+c,0);
+  let a=(vals[0]+s)%26; if(a===0) a=1;
+  let b=(vals[vals.length-1]+2*s)%26; if(b===0) b=1;
+  const c=vals.reduce((p,v,i)=>p+v*(i+1),0)%26;
+  return {a,b,c};
+}
+function t1Seed(keyword){ return [...keyword].reduce((p,c)=>p+(c.charCodeAt(0)-65),0)%26; }
+function t1Shift(a,b,c,x){ return (a*x*x+b*x+c)%26; }
+function technique1Encrypt(text,keyword){
+  const {a,b,c}=t1ABC(keyword); let x=t1Seed(keyword), out="", blocks=[];
+  for(let i=0;i<text.length;i+=3){
+    const block=text.slice(i,i+3), shift=t1Shift(a,b,c,x);
+    const outBlock=[...block].map(ch=>String.fromCharCode((ch.charCodeAt(0)-65+shift)%26+65)).join("");
+    out+=outBlock; blocks.push({in:block,shift,out:outBlock,xUsed:x});
+    x=[...block].reduce((p,ch)=>p+(ch.charCodeAt(0)-65),0)%26;
+  }
+  return {result:out,blocks,abc:{a,b,c}};
+}
+function technique1Decrypt(text,keyword){
+  const {a,b,c}=t1ABC(keyword); let x=t1Seed(keyword), out="", blocks=[];
+  for(let i=0;i<text.length;i+=3){
+    const block=text.slice(i,i+3), shift=t1Shift(a,b,c,x);
+    const orig=[...block].map(ch=>String.fromCharCode(((ch.charCodeAt(0)-65-shift)%26+26)%26+65)).join("");
+    out+=orig; blocks.push({in:block,shift,out:orig,xUsed:x});
+    x=[...orig].reduce((p,ch)=>p+(ch.charCodeAt(0)-65),0)%26;
+  }
+  return {result:out,blocks,abc:{a,b,c}};
+}
+function encryptWord(word,pfKey,secKey){
+  const pf=playfairEncrypt(word,pfKey);
+  let padded=pf.result; const padLen=(3-padded.length%3)%3; padded+="X".repeat(padLen);
+  const vig=vigenere(padded,secKey,+1), t1=technique1Encrypt(vig,secKey);
+  return {playfair:pf,padded,padLen,vig,t1,final:t1.result};
+}
+function decryptWord(ct,pfKey,secKey){
+  const t1=technique1Decrypt(ct,secKey), vig=vigenere(t1.result,secKey,-1);
+  const stripped=vig.replace(/X+$/,""), pf=playfairDecrypt(stripped,pfKey);
+  return {t1,vig,stripped,playfair:pf,final:pf.result};
+}
+
+// ---- rendering ----
+const stepsEl=document.getElementById("steps");
+function card(n,title,desc,bodyHtml){
+  const d=document.createElement("details");
+  d.className="step"; d.open=true;
+  d.innerHTML=`<summary><span class="badge">${n}</span><h3>${title}</h3></summary><div class="body"><p class="desc">${desc}</p>${bodyHtml}</div>`;
+  stepsEl.appendChild(d);
+}
+function sqGrid(sq){
+  return `<div class="grid5">${sq.flat().map(c=>`<div data-l="${c}">${c}</div>`).join("")}</div><p class="hint">Hover a pair below to see it on the grid (gold = input letters, blue = output letters).</p>`;
+}
+function digraphTable(trace){
+  return `<table><tr><th>pair in</th><th>pair out</th><th>rule</th></tr>${
+    trace.map(t=>`<tr data-in="${t.in}" data-out="${t.out}"><td class="mono">${t.in}</td><td class="mono">${t.out}</td><td><span class="tag">${t.rule}</span></td></tr>`).join("")
+  }</table>`;
+}
+function vigTable(input,key,sign,output){
+  let rows="";
+  for(let i=0;i<input.length;i++){
+    rows+=`<tr><td>${input[i]}</td><td>${key[i%key.length]}</td><td>${sign>0?"+":"-"}</td><td>${output[i]}</td></tr>`;
+  }
+  return `<table><tr><th>letter</th><th>key letter</th><th>op</th><th>result</th></tr>${rows}</table>`;
+}
+function t1Explain(keyword){
+  const vals=[...keyword].map(c=>c.charCodeAt(0)-65);
+  const s=vals.reduce((p,c)=>p+c,0);
+  const rawA=(vals[0]+s)%26, a=rawA||1;
+  const rawB=(vals[vals.length-1]+2*s)%26, b=rawB||1;
+  const c=vals.reduce((p,v,i)=>p+v*(i+1),0)%26;
+  const x0=s%26;
+  const letters=[...keyword].map((ch,i)=>`${ch}=${vals[i]}`).join(", ");
+  return `<div class="note">
+    <b>a, b, c and x₀ come only from the hidden key.</b> They are the same for every word and the plaintext never touches them. Only x<sub>i</sub> for i&gt;0 depends on the plaintext (the block before it), which is why the chain differs per word.<br><br>
+    <b>Key to numbers</b> (A=0..Z=25): ${letters}<br>
+    s = sum of values = ${s}<br>
+    a = (first letter + s) mod 26 = (${vals[0]} + ${s}) mod 26 = ${rawA}${rawA===0?" (0 is bumped to 1, a can't be 0)":""}<br>
+    b = (last letter + 2·s) mod 26 = (${vals[vals.length-1]} + 2·${s}) mod 26 = ${rawB}${rawB===0?" (0 is bumped to 1, b can't be 0)":""}<br>
+    c = sum(letter value × position) mod 26 = ${c}<br>
+    x₀ (seed for block 1) = s mod 26 = ${x0}<br>
+    xᵢ for i&gt;0 = sum of the previous block's 3 letter values mod 26, so each block's shift depends on the one before it.
+  </div>`;
+}
+function t1Table(blocks,abc,keyword){
+  return t1Explain(keyword)+`<p class="mono" style="color:var(--muted)">shift(x) = (a·x² + b·x + c) mod 26, with a=${abc.a} b=${abc.b} c=${abc.c}</p>
+  <table><tr><th>block</th><th>x used</th><th>shift</th><th>in</th><th>out</th></tr>${
+    blocks.map((bl,i)=>`<tr><td>${i+1}</td><td>${bl.xUsed}</td><td>${bl.shift}</td><td class="mono">${bl.in}</td><td class="mono">${bl.out}</td></tr>`).join("")
+  }</table>`;
+}
+
+function runEncrypt(word,pfKey,secKey){
+  stepsEl.innerHTML="";
+  const r=encryptWord(word,pfKey,secKey);
+  card(1,"Playfair encryption",`Key "${pfKey}" builds a 5×5 grid (I and J merged). The word is split into digraphs; repeated or leftover letters get an X.`,
+    sqGrid(r.playfair.sq)+digraphTable(r.playfair.trace)+`<div class="bigout mono">${r.playfair.result}</div>`);
+  card(2,"Pad to a multiple of 3",`Technique 1 works on 3-letter blocks, so we add ${r.padLen} "X"${r.padLen===1?"":"s"}.`,
+    `<div class="bigout mono">${r.padded}</div>`);
+  card(3,"Vigenère encryption",`Hidden key "${secKey}" shifts each letter: (letter + key letter) mod 26. Red Team never gets this key.`,
+    vigTable(r.padded,secKey,1,r.vig)+`<div class="bigout mono">${r.vig}</div>`);
+  card(4,"Quadratic feedback shift (our own technique)",`Constants a, b, c come from the hidden key. Each 3-letter block is shifted by a value computed from a running x, and x is updated from the block just processed, so every block depends on the one before.`,
+    t1Table(r.t1.blocks,r.t1.abc,secKey)+`<div class="bigout mono">${r.final}</div>`);
+  card(5,"Final ciphertext",`This is what Red Team receives.`,`<div class="bigout mono" style="font-size:1.4rem">${r.final}</div><button class="mini" data-copy="${r.final}">Copy</button>`);
+}
+function runDecrypt(ct,pfKey,secKey){
+  stepsEl.innerHTML="";
+  const r=decryptWord(ct,pfKey,secKey);
+  card(1,"Undo quadratic feedback shift",`Same a, b, c, x sequence as encryption, but subtract the shift instead of adding it.`,
+    t1Table(r.t1.blocks,r.t1.abc,secKey)+`<div class="bigout mono">${r.t1.result}</div>`);
+  card(2,"Undo Vigenère",`Subtract the hidden key letters instead of adding them.`,
+    vigTable(r.t1.result,secKey,-1,r.vig)+`<div class="bigout mono">${r.vig}</div>`);
+  card(3,"Strip padding",`Remove the trailing X's added in step 2 of encryption.`,`<div class="bigout mono">${r.stripped}</div>`);
+  const pfNote = r.final.length && r.final.endsWith("X") && r.stripped.length%2===1 || /(.)\1/.test(r.final)
+    ? `<div class="note">This word has a double letter or an odd length, so the X that Playfair inserted can't be removed by the algorithm. A reader just ignores the extra X. This is a normal Playfair limitation, not a bug.</div>` : "";
+  card(4,"Playfair decryption",`Apply the row/column/rectangle rules in reverse on each digraph, using the shared key "${pfKey}".`,
+    sqGrid(r.playfair.sq)+digraphTable(r.playfair.trace)+`<div class="bigout mono" style="font-size:1.4rem">${r.final}</div>`+pfNote);
+}
+
+// hover a digraph row -> light up its letters on the 5x5 grid
+function clearHl(){ stepsEl.querySelectorAll(".hlin,.hlout").forEach(x=>x.classList.remove("hlin","hlout")); }
+stepsEl.addEventListener("mouseover",e=>{
+  clearHl();
+  const tr=e.target.closest("tr[data-in]"); if(!tr) return;
+  const g=tr.closest(".body").querySelector(".grid5"); if(!g) return;
+  g.querySelectorAll("div").forEach(c=>{
+    if(tr.dataset.in.includes(c.dataset.l)) c.classList.add("hlin");
+    else if(tr.dataset.out.includes(c.dataset.l)) c.classList.add("hlout");
+  });
+});
+stepsEl.addEventListener("mouseleave",clearHl);
+stepsEl.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-copy]"); if(!b||!navigator.clipboard) return;
+  navigator.clipboard.writeText(b.dataset.copy).then(()=>{ b.textContent="Copied"; setTimeout(()=>b.textContent="Copy",1200); }).catch(()=>{});
+});
+
+function validate(w){ return /^[A-Z]+$/i.test(w) && w.length>0; }
+let mode="enc";
+function go(){
+  const word=document.getElementById("wordInput").value.trim().toUpperCase();
+  const pfKey=document.getElementById("pfKey").value.trim();
+  const secKey=document.getElementById("secKey").value.trim();
+  const err=document.getElementById("errMsg");
+  if(!validate(word) || !validate(pfKey) || !validate(secKey)){ err.textContent="Letters A-Z only, and all three boxes need a value."; stepsEl.innerHTML=""; return; }
+  err.textContent="";
+  if(mode==="enc") runEncrypt(word,pfKey,secKey); else runDecrypt(word,pfKey,secKey);
+}
+document.getElementById("modeToggle").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  mode=b.dataset.mode;
+  document.querySelectorAll("#modeToggle button").forEach(x=>x.classList.toggle("active",x===b));
+  document.getElementById("wordLabel").textContent = mode==="enc" ? "Plaintext word (A-Z only)" : "Ciphertext (A-Z only)";
+});
+document.getElementById("runBtn").addEventListener("click",go);
+["wordInput","pfKey","secKey"].forEach(id=>document.getElementById(id).addEventListener("input",go));
+
+document.getElementById("verifyBtn").addEventListener("click",()=>{
+  const words=["HELLO","SECURITY","NETWORK","COMPUTER","CRYPTO","FIREWALL","PASSWORD","DATABASE","MALWARE","ENCRYPT"];
+  const expected=["MBFUGP","VERSXTKUH","WCDUZKQEV","RIBZECPOS","NIURHV","QGZNRTUTKMQD","CKKCJCSOWPOB","LNFKSXDXF","YNDCQXDMI","QIQUGBZDU"];
+  const tbody=document.querySelector("#verifyTable tbody"); tbody.innerHTML="";
+  words.forEach((w,i)=>{
+    const got=encryptWord(w,"MONARCHY","WIZARDSPIDER").final;
+    const pass=got===expected[i];
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${i+1}</td><td>${w}</td><td class="mono">${expected[i]}</td><td class="mono">${got}</td><td class="${pass?'pass':'fail'}">${pass?"MATCH":"MISMATCH"}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById("verifyTable").style.display="table";
+});
+const OFFICIAL_PF="MONARCHY", OFFICIAL_SEC="WIZARDSPIDER", RT_KEY_POS=[10,22,13,8,25,11,13,10,3,11,12,25];
+function rtVig3(t){return [...t].map((c,i)=>String.fromCharCode((c.charCodeAt(0)-65+RT_KEY_POS[i%12])%26+65)).join("");}
+function rtPredict3(word,pfKeyShared){
+  const pf=playfairEncrypt(word,pfKeyShared).result;
+  const padded=pf+"X".repeat((3-pf.length%3)%3);
+  const vig=rtVig3(padded);
+  let out="";
+  for(let bi=0;bi<padded.length;bi+=3){
+    const bn=bi/3+1; let shift=0;
+    if(bn>1){
+      const prevpf=pf.slice(bi-3,bi);
+      const S=[...prevpf].reduce((p,c)=>p+(c.charCodeAt(0)-65),0);
+      const m=Math.pow(2,bn)+1;
+      shift=(19*Math.pow(S+m,2))%26;
+    }
+    out+=[...vig.slice(bi,bi+3)].map(c=>String.fromCharCode((c.charCodeAt(0)-65+shift)%26+65)).join("");
+  }
+  return out;
+}
+function addHoldout(w){
+  const tbody=document.querySelector("#holdoutTable tbody");
+  const real=encryptWord(w,OFFICIAL_PF,OFFICIAL_SEC).final;
+  const rt=rtPredict3(w,OFFICIAL_PF);
+  const blocks=real.length/3;
+  let i=0; for(;i<Math.min(real.length,rt.length);i+=3){ if(real.slice(i,i+3)!==rt.slice(i,i+3)) break; }
+  const ourHtml=real.slice(0,i)+`<span style="color:var(--bad);font-weight:700">${real.slice(i)}</span>`;
+  const rtHtml=rt.slice(0,i)+`<span style="color:var(--bad);font-weight:700">${rt.slice(i)}</span>`;
+  const match=real===rt;
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td>${w}</td><td>${blocks}</td><td class="mono">${ourHtml}</td><td class="mono">${rtHtml}</td><td class="${match?'pass':'fail'}">${match?"Match":"Diverges at block "+(i/3+1)}</td>`;
+  tbody.appendChild(tr);
+}
+["STEGANOGRAPHY","AUTHENTICATION","VULNERABILITY"].forEach(addHoldout);
+function addCustom(){
+  const inp=document.getElementById("hoWord"), err=document.getElementById("hoErr"), w=inp.value.trim().toUpperCase();
+  if(!validate(w)){ err.textContent="Letters A-Z only, no spaces."; return; }
+  err.textContent=""; addHoldout(w); inp.value="";
+}
+document.getElementById("hoBtn").addEventListener("click",addCustom);
+document.getElementById("hoWord").addEventListener("keydown",e=>{ if(e.key==="Enter") addCustom(); });
+runEncrypt("DATABASE","MONARCHY","WIZARDSPIDER");
+</script>
+</body>
+</html>
